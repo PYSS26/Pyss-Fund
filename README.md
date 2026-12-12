@@ -35,7 +35,7 @@ const SHEET_ID='__SHEET_ID__';
 
 Repo **Settings → Pages → Build and deployment**: Source **Deploy from a
 branch**, Branch **main**, folder **/ (root)**, then **Save**. After a minute
-the app is at <https://jijesh817.github.io/PYSS-Dues/>.
+the app is at <https://pyss26.github.io/Pyss-Fund/>.
 
 ## Recording a payment
 
@@ -78,7 +78,7 @@ Payments tab are then recognised.
 
 ## Link to one member's dues
 
-Adding `#m=` and the S/N to the app link (e.g. `…/PYSS-Dues/#m=34`) shows only
+Adding `#m=` and the S/N to the app link (e.g. `…/Pyss-Fund/#m=34`) shows only
 that member's card (no list, totals or other members). Opening the plain
 link shows the full app as usual. The
 PYSS-Draw WhatsApp reminder uses this as `{duelink}`.
