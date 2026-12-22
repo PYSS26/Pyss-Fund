@@ -79,7 +79,8 @@ Payments tab are then recognised.
 ## Link to one member's dues
 
 Adding `#m=` and the S/N to the app link (e.g. `…/Pyss-Fund/#m=34`) shows only
-that member's card (no list, totals or other members). Opening the plain
+that member's balance: the last paid year and the pending years (no list,
+totals or other members). Add `&full=1` for their full payment history. Opening the plain
 link shows the full app as usual. The
 PYSS-Draw WhatsApp reminder uses this as `{duelink}`.
 

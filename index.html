@@ -204,8 +204,8 @@ function groups(){const q=document.getElementById('q').value.trim().toLowerCase(
 function tot(a){return a.reduce((s,m)=>s+Math.max(due(m),0),0)}
 // A link ending #m=34 (sent in WhatsApp reminders) opens just that member's card.
 let FOCUS=null;
-let BAL=false;   // #m=SN&b=1 → balance-only card (pending years only)
-function readFocus(){const m=/(?:^#|&)m=(\d+)/.exec(location.hash);FOCUS=m?+m[1]:null;BAL=/(?:^#|&)b=1(?:&|$)/.test(location.hash);if(FOCUS)expanded.add(FOCUS)}
+let BAL=true;   // #m=SN → balance-only card (pending years); #m=SN&full=1 → full payment history
+function readFocus(){const m=/(?:^#|&)m=(\d+)/.exec(location.hash);FOCUS=m?+m[1]:null;BAL=!/(?:^#|&)full=1(?:&|$)/.test(location.hash);if(FOCUS)expanded.add(FOCUS)}
 function drawFocus(){const el=document.getElementById('focusBar'),m=FOCUS&&BYSN.get(FOCUS);el.hidden=!FOCUS;
  document.body.classList.toggle('solo',!!FOCUS);document.getElementById('soloHead').hidden=!FOCUS;
  if(FOCUS)document.getElementById('soloSt').textContent=m?'As on '+fd(today())+(Object.keys(PAY).length?', including payments recorded so far':''):(loading?'Loading…':'Member S/N '+FOCUS+' not found.');
