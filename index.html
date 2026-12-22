@@ -219,11 +219,13 @@ function pendingYears(m){let left=paid(m);const out=[];
  YRS.forEach(y=>{if(y<m.start)return;const fee=y-m.start<2?2400:2000,cov=Math.min(fee,Math.max(left,0));left-=fee;if(cov<fee)out.push({y,fee,due:fee-cov})});
  return out}
 function balanceHTML(m){const d=due(m),b=bi(d),pend=pendingYears(m);
- const yrs=pend.map(p=>`<div class="syr ${p.due<p.fee?'part':'no'}"><span>${p.y}</span><b>${f(p.due)}</b>${p.due<p.fee?`<small>of ${f(p.fee)}</small>`:''}</div>`).join('');
+ const lastPaid=d>0&&pend.length?pend[0].y-1:YRS[YRS.length-1];   // the year just before the first pending one
+ const paidBox=lastPaid>=m.start?`<div class="syr"><span>${lastPaid}</span><b>✓ Paid</b></div>`:'';
+ const yrs=paidBox+pend.map(p=>`<div class="syr ${p.due<p.fee?'part':'no'}"><span>${p.y}</span><b>${f(p.due)}</b>${p.due<p.fee?`<small>of ${f(p.fee)}</small>`:''}</div>`).join('');
  return `<div class="scard"><div class="sname">${esc(m.name)}</div>
  <div class="smeta"><span class="blk">${esc(m.block)}</span><span>${esc(m.country)}${m.id?' · ID '+esc(m.id):''}</span></div>
  <div class="sdue" style="--bc:${BCOL[b][0]};--bs:${BCOL[b][1]};--bt:${BTXT[b]}"><span>${d>0?'Balance due':d<0?'Paid in advance':'All dues cleared'}</span><b>${d===0?'✓ 0':f(Math.abs(d))}</b></div>
- ${d>0&&pend.length?`<div class="syh">Pending from ${pend[0].y}</div><div class="syrs">${yrs}</div>`:''}</div>`}
+ ${d>0&&pend.length?`<div class="syh">${lastPaid>=m.start?`Paid up to ${lastPaid} · `:''}pending from ${pend[0].y}</div><div class="syrs">${yrs}</div>`:paidBox?`<div class="syh">Paid up to ${lastPaid}</div><div class="syrs">${paidBox}</div>`:''}</div>`}
 function soloHTML(m){if(BAL)return balanceHTML(m);const d=due(m),b=bi(d),np=PAY[m.sn]||[];
  const yrs=YRS.map((y,i)=>{const p=m.pays[i];const c=y<m.start?'na':(p?'':'no');return `<div class="syr ${c}"><span>${y}</span><b>${p?f(p):y<m.start?'Not due':'Not paid'}</b></div>`}).join('');
  const plist=np.length?`<div class="pays"><h4>Paid since 25 Oct</h4>${np.map(p=>`<div class="pl"><span class="pd">${esc(fd(p.date))}</span><span class="pn">${esc(p.note)}</span><span class="pa">+${f(p.amount)}</span></div>`).join('')}</div>`:'';
