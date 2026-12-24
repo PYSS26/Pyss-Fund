@@ -100,6 +100,8 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 .sstats span{display:block;font-size:14px;color:#475569;font-weight:600}.sstats b{display:block;font-size:24px;font-weight:800;color:#0f172a}
 .syh{margin:18px 0 8px;font-size:15px;font-weight:700;color:#334155}
 .syrs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.cardacts{display:flex;gap:8px;margin-top:14px}.cardacts button{flex:1;border:0;border-radius:999px;padding:13px 10px;font:800 16px inherit;font-family:inherit;cursor:pointer;background:#1e3a8a;color:#fff}.cardacts button[data-card="share"]{background:#25d366}
+.cardmsg{text-align:center;font-size:14px;margin-top:8px;color:#334155;min-height:20px}
 .syr.part{background:#fff7ed;color:#7c2d12;border-color:#fed7aa}.syr small{display:block;font-size:13px;font-weight:600;margin-top:2px}
 .syr{border-radius:12px;padding:10px 6px;text-align:center;background:#dcfce7;color:#14532d;border:1px solid #bbf7d0}
 .syr span{display:block;font-size:16px;font-weight:600}.syr b{display:block;font-size:24px;font-weight:800;margin-top:2px}
@@ -226,7 +228,47 @@ function balanceHTML(m){const d=due(m),b=bi(d),pend=pendingYears(m);
  <div class="smeta"><span class="blk">${esc(m.block)}</span><span>${esc(m.country)}${m.id?' · ID '+esc(m.id):''}</span></div>
  <div class="sdue" style="--bc:${BCOL[b][0]};--bs:${BCOL[b][1]};--bt:${BTXT[b]}"><span>${d>0?'Balance due':d<0?'Paid in advance':'All dues cleared'}</span><b>${d===0?'✓ 0':f(Math.abs(d))}</b></div>
  ${d>0&&pend.length?`<div class="syh">${lastPaid>=m.start?`Paid up to ${lastPaid} · `:''}pending from ${pend[0].y}</div><div class="syrs">${yrs}</div>`:paidBox?`<div class="syh">Paid up to ${lastPaid}</div><div class="syrs">${paidBox}</div>`:''}</div>`}
-function soloHTML(m){if(BAL)return balanceHTML(m);const d=due(m),b=bi(d),np=PAY[m.sn]||[];
+// The balance card drawn as a picture, so it can be pasted or shared in WhatsApp
+function cardCanvas(m){const d=due(m),b=bi(d),pend=d>0?pendingYears(m):[];
+ const last=pend.length?pend[0].y-1:YRS[YRS.length-1],boxes=(last>=m.start?[{y:last,paid:true}]:[]).concat(pend);
+ const W=720,rows=Math.ceil(boxes.length/3),H=548+rows*142,c=document.createElement('canvas');c.width=W*1.5;c.height=H*1.5;
+ const x=c.getContext('2d');x.scale(1.5,1.5);
+ const rr=(l,t,w,h,r,fill,line,lw)=>{x.beginPath();x.moveTo(l+r,t);x.arcTo(l+w,t,l+w,t+h,r);x.arcTo(l+w,t+h,l,t+h,r);x.arcTo(l,t+h,l,t,r);x.arcTo(l,t,l+w,t,r);x.closePath();x.fillStyle=fill;x.fill();if(line){x.strokeStyle=line;x.lineWidth=lw||1.5;x.stroke()}};
+ const tx=(str,l,t,size,color,weight,max,align)=>{x.fillStyle=color;x.textAlign=align||'left';let s=size;do{x.font=`${weight||400} ${s}px system-ui,sans-serif`}while(max&&x.measureText(str).width>max&&--s>14);x.fillText(str,l,t)};
+ x.fillStyle='#f4f7fb';x.fillRect(0,0,W,H);
+ tx('PYSS Fund – Your dues',32,60,36,'#1e3a8a',800,656);
+ const now=new Date();tx('As on '+now.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}),32,94,21,'#64748b',400);
+ rr(24,116,672,H-140,30,'#fff','#e2e8f0');
+ tx(m.name,56,184,42,'#0f172a',800,608);
+ x.font='800 22px system-ui,sans-serif';const bw=x.measureText(m.block).width+32;
+ rr(56,204,bw,42,9,'#eff6ff','#bfdbfe');tx(m.block,72,233,22,'#1e40af',800);
+ tx(m.country+(m.id?' · ID '+m.id:''),56+bw+14,234,24,'#334155',400,590-bw);
+ rr(56,272,608,170,22,BCOL[b][1],BCOL[b][0],3);
+ tx(d>0?'BALANCE DUE':d<0?'PAID IN ADVANCE':'ALL DUES CLEARED',84,320,24,BTXT[b],800);
+ tx(d===0?'✓ 0':f(Math.abs(d)),84,414,86,BTXT[b],800,550);
+ tx(pend.length?(last>=m.start?`Paid up to ${last} · `:'')+`pending from ${pend[0].y}`:`Paid up to ${last}`,56,496,27,'#334155',800,608);
+ boxes.forEach((p,i)=>{const l=56+(i%3)*208,t=520+Math.floor(i/3)*142,part=!p.paid&&p.due<p.fee;
+  const col=p.paid?['#dcfce7','#bbf7d0','#14532d']:part?['#fff7ed','#fed7aa','#7c2d12']:['#fee2e2','#fecaca','#7f1d1d'];
+  rr(l,t,192,128,18,col[0],col[1]);tx(String(p.y),l+96,t+44,27,col[2],400,0,'center');
+  tx(p.paid?'✓ Paid':f(p.due),l+96,t+(part?82:92),p.paid?36:30,col[2],800,170,'center');
+  if(part)tx('of '+f(p.fee),l+96,t+110,19,col[2],600,0,'center')});
+ return c}
+async function cardAction(kind){const m=BYSN.get(FOCUS);if(!m)return;
+ const say=t=>{const e=document.querySelector('.cardmsg');if(e)e.textContent=t};
+ const blob=new Promise((ok,no)=>cardCanvas(m).toBlob(b=>b?ok(b):no(new Error('no image')),'image/png'));
+ const name=`PYSS-dues-${m.sn}.png`;
+ const save=async()=>{const a=document.createElement('a');a.href=URL.createObjectURL(await blob);a.download=name;document.body.appendChild(a);a.click();a.remove();say('Image saved. Attach it from your gallery or Downloads.')};
+ if(kind==='copy'){
+  try{await navigator.clipboard.write([new ClipboardItem({'image/png':blob})]);say('Copied ✓ Now paste it in the WhatsApp chat.')}
+  catch(e){say("This phone can't copy images here. Use Share image.")}
+  return}
+ try{const file=new File([await blob],name,{type:'image/png'});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file]});return}
+  await save()}
+ catch(e){if(e.name!=='AbortError')await save()}}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-card]');if(b)cardAction(b.dataset.card)});
+const cardActs=`<div class="cardacts"><button type="button" data-card="copy">Copy image</button><button type="button" data-card="share">Share image</button></div><div class="cardmsg" role="status"></div>`;
+function soloHTML(m){if(BAL)return balanceHTML(m)+cardActs;const d=due(m),b=bi(d),np=PAY[m.sn]||[];
  const yrs=YRS.map((y,i)=>{const p=m.pays[i];const c=y<m.start?'na':(p?'':'no');return `<div class="syr ${c}"><span>${y}</span><b>${p?f(p):y<m.start?'Not due':'Not paid'}</b></div>`}).join('');
  const plist=np.length?`<div class="pays"><h4>Paid since 25 Oct</h4>${np.map(p=>`<div class="pl"><span class="pd">${esc(fd(p.date))}</span><span class="pn">${esc(p.note)}</span><span class="pa">+${f(p.amount)}</span></div>`).join('')}</div>`:'';
  return `<div class="scard"><div class="sname">${esc(m.name)}</div>
