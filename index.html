@@ -267,8 +267,10 @@ async function cardAction(kind){const m=BYSN.get(FOCUS);if(!m)return;
   await save()}
  catch(e){if(e.name!=='AbortError')await save()}}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-card]');if(b)cardAction(b.dataset.card)});
-const cardActs=`<div class="cardacts"><button type="button" data-card="copy">Copy image</button><button type="button" data-card="share">Share image</button></div><div class="cardmsg" role="status"></div>`;
-function soloHTML(m){if(BAL)return balanceHTML(m)+cardActs;const d=due(m),b=bi(d),np=PAY[m.sn]||[];
+// Shown only on a phone where the owner is signed in (in this app or the Draw app)
+function isOwner(){return ['pyssDuesWho','pyssDrawWho'].some(k=>{try{return (JSON.parse(localStorage.getItem(k))||{}).role==='owner'}catch(e){return false}})}
+const cardActs=()=>!isOwner()?'':`<div class="cardacts"><button type="button" data-card="copy">Copy image</button><button type="button" data-card="share">Share image</button></div><div class="cardmsg" role="status"></div>`;
+function soloHTML(m){if(BAL)return balanceHTML(m)+cardActs();const d=due(m),b=bi(d),np=PAY[m.sn]||[];
  const yrs=YRS.map((y,i)=>{const p=m.pays[i];const c=y<m.start?'na':(p?'':'no');return `<div class="syr ${c}"><span>${y}</span><b>${p?f(p):y<m.start?'Not due':'Not paid'}</b></div>`}).join('');
  const plist=np.length?`<div class="pays"><h4>Paid since 25 Oct</h4>${np.map(p=>`<div class="pl"><span class="pd">${esc(fd(p.date))}</span><span class="pn">${esc(p.note)}</span><span class="pa">+${f(p.amount)}</span></div>`).join('')}</div>`:'';
  return `<div class="scard"><div class="sname">${esc(m.name)}</div>
